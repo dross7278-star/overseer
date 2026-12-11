@@ -1,28 +1,54 @@
 # Overseer
 
-Overseer is a local web dashboard for running and observing a human-in-the-loop
-AI agent. Submit a goal, follow the agent's activity trace, and review actions
-that require approval before they continue.
+Overseer is a human-in-the-loop AI agent workspace. It lets a user enter a
+goal, watch the agent's progress, review recorded activity, and approve or
+reject actions before the agent continues.
 
-## Features
+The website includes a public landing page and an agent control center.
 
-- Submit agent goals from a browser dashboard.
-- View recent runs and their recorded activity traces.
-- Approve or reject actions marked as requiring human review.
-- Persist run traces in a local SQLite database.
-- Check server availability through a health endpoint.
+## What the website does
 
-## Requirements
+- Accepts an agent goal written in plain language.
+- Starts an AI agent run and records each step as an activity trace.
+- Displays recent runs, their status, and the latest event.
+- Presents actions that require human approval with the proposed parameters.
+- Allows an operator to approve or reject a pending action.
+- Stores run history locally with SQLite.
+- Includes a read-only mode for public deployments so visitors can view runs
+  and traces without starting runs or approving actions.
 
-- Node.js 22 or newer.
-- npm.
-- An OpenAI API key with API access and available usage.
+Overseer is a development prototype. Web search is simulated, and email
+sending is simulated rather than sent to a real provider.
 
-ChatGPT subscriptions do not include OpenAI API usage credits. Check your API
-account's billing and usage limits if a task reports an API quota or credits
-error.
+## Built with
 
-## Getting started
+- **React** for the homepage and dashboard interface
+- **TypeScript** for the frontend and backend
+- **Vite** for the frontend development server and production build
+- **Node.js** for the application server and HTTP routing
+- **OpenAI API** for AI agent responses
+- **SQLite** through `better-sqlite3` for persistent local run traces
+- **HTML and CSS** for the responsive interface
+- **Render** for the public website/API deployment
+- **Vercel** as an optional frontend deployment option
+- **npm** for dependencies and project scripts
+
+## Main pages
+
+- `/` - Homepage with an overview of the workflow and features
+- `/dashboard` - Agent control center for goals, run history, traces, and
+  approval requests
+- `/api/health` - API health check
+
+## Run locally
+
+Requirements:
+
+- Node.js 22.12 or newer
+- npm
+- An OpenAI API key with available API usage
+
+A ChatGPT subscription does not include OpenAI API credits.
 
 1. Install dependencies:
 
@@ -30,40 +56,38 @@ error.
    npm install
    ```
 
-2. Create a local `.env` file from the example:
-
-   **Windows PowerShell**
-
-   ```powershell
-   Copy-Item .env.example .env
-   ```
-
-   **macOS/Linux**
+2. Create the environment file:
 
    ```sh
    cp .env.example .env
    ```
 
-3. Edit `.env` and replace the example API key with your own key:
+   On Windows PowerShell:
+
+   ```powershell
+   Copy-Item .env.example .env
+   ```
+
+3. Add your API key to `.env`:
 
    ```dotenv
    OPENAI_API_KEY=your-openai-api-key
    PORT=3001
    ```
 
-   Keep `.env` private. It is excluded from Git; do not commit or share your
-   actual API key.
-
-4. Start the development server:
+4. Start the development servers:
 
    ```sh
    npm run dev
    ```
 
-5. Open [http://localhost:3001](http://localhost:3001).
+5. Open:
 
-The server loads `.env` automatically. After changing environment variables,
-stop and restart the server.
+- Homepage: http://localhost:5173
+- Dashboard: http://localhost:5173/dashboard
+
+Vite serves the React frontend on port `5173` and proxies API requests to the
+Node.js server on port `3001`. The server loads `.env` automatically.
 
 ## Production build
 
@@ -72,44 +96,43 @@ npm run build
 npm start
 ```
 
-The server uses port `3001` by default. Set `PORT` in `.env` to use a different
-port.
+The production server serves the homepage, dashboard, frontend assets, and API
+at http://localhost:3001.
 
-## API endpoints
+Useful commands:
+
+```sh
+npm run typecheck
+npm test
+```
+
+## Public deployment
+
+A public deployment can run in read-only mode. In this mode, visitors can
+browse the homepage, dashboard, run history, and activity traces, but cannot
+start agent runs or approve actions. This prevents the public website from
+making paid OpenAI API requests.
+
+The repository includes `render.yaml` for Render and `vercel.json` for an
+optional Vercel frontend with a Render API.
+
+## API overview
 
 | Method | Path | Purpose |
 | --- | --- | --- |
-| `GET` | `/api/health` | Server health status |
-| `GET` | `/api/tasks` | Recent agent runs |
-| `POST` | `/api/tasks` | Start a run with a JSON body such as `{"goal":"Summarize three renewable energy initiatives"}` |
-| `GET` | `/api/tasks/:taskId/trace` | Activity trace for a run |
-| `GET` | `/api/approvals` | Actions currently awaiting approval |
-| `POST` | `/api/approvals/:taskId/:step` | Submit `{"decision":"approved"}` or `{"decision":"rejected"}` |
+| `GET` | `/api/health` | Check server health |
+| `GET` | `/api/tasks` | List recent agent runs |
+| `POST` | `/api/tasks` | Start a run with `{"goal":"Your task"}` |
+| `GET` | `/api/tasks/:taskId/trace` | Retrieve a run's activity trace |
+| `GET` | `/api/approvals` | List actions awaiting approval |
+| `POST` | `/api/approvals/:taskId/:step` | Submit an approve or reject decision |
 
 ## Current limitations
 
-- The agent uses the OpenAI `gpt-4o-mini` model and requires a working API key.
-- The `web_search` tool currently returns placeholder results; it is not
-  connected to a live search provider.
-- Email drafts are held in memory and email sending is simulated. No email is
-  sent.
-- Approval requests are held in memory while the server is running. Run traces
-  are stored in the local `overseer.db` SQLite database.
-- This is a local development application. It does not include user
-  authentication or production deployment hardening.
-
-## Project structure
-
-```text
-src/
-  agentLoop.ts       Agent orchestration
-  approvalManager.ts Human approval handling
-  eventBus.ts        In-process task events
-  llmClient.ts       OpenAI client and response validation
-  logger.ts          Console logging and SQLite traces
-  server.ts          HTTP server and API routes
-  systemPrompt.ts    Agent instructions
-  tools.ts           Tool definitions and execution
-  types.ts           Shared TypeScript types
-index.html           Dashboard UI
-```
+- The agent uses `gpt-4o-mini` and requires a working OpenAI API key.
+- Live web search is not connected.
+- Live email sending is not connected.
+- Pending approvals and simulated email drafts are held in memory and do not
+  survive a server restart.
+- Public run history is visible to all visitors.
+- The local or public deployment does not provide individual user accounts.
